@@ -265,3 +265,46 @@ systemctl restart webapp
 ``` 
 
 The logs can be viewed with `journalctl -xeu webapp`.
+
+### Auto-deployment
+
+You can configure Podman to automatically deploy when it detects the tag has
+been updated with a new image version.
+
+Add the `AutoUpdate` property to the `.container` file for the application you
+want to auto-update.
+
+```diff
+[Container]
+Image=ghcr.io/gleam-lang/example:production
+PublishPort=8000:8000
++AutoUpdate=registry
+```
+
+By default Podman will check for updates once per day. If you want to deploy
+more frequently edit `/usr/lib/systemd/system/podman-auto-update.timer`. For
+example, hourly:
+
+```diff
+[Unit]
+Description=Podman auto-update timer
+
+[Timer]
+-OnCalendar=daily
++OnCalendar=hourly
+RandomizedDelaySec=900
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Reload the configuration and start the systemd timer.
+
+```sh
+systemctl daemon-reload
+systemctl enable --now podman-auto-update.timer
+```
+
+Now your application will be deployed automatically after the `production` tag
+is updated in the image regisry.
