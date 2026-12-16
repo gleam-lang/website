@@ -151,6 +151,8 @@ The server should only be accessible over HTTP, HTTPS, and SSH, so we will confi
 ufw allow ssh
 ufw allow http
 ufw allow https
+ufw route allow in on podman+
+ufw allow in on podman+ to any port 53
 ufw enable
 ```
 
