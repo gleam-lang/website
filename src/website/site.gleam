@@ -1094,6 +1094,12 @@ pub fn documentation(ctx: Context) -> fs.File {
           html.text("Deploying on Clever Cloud"),
         ]),
       ]),
+      html.li([], [
+        html.a(
+          [attr.href("https://gregale.dev/articles/deploy-gleam-on-gregale")],
+          [html.text("Deploying on Gregale")],
+        ),
+      ]),
     ]),
     html.h2([attr.id("about-gleam")], [html.text("About Gleam")]),
     html.ul([], [
