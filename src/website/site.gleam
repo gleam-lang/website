@@ -1085,16 +1085,6 @@ pub fn documentation(ctx: Context) -> fs.File {
         ]),
       ]),
     ]),
-    html.h3([attr.id("community-deployment-guides")], [
-      html.text("Community deployment guides"),
-    ]),
-    html.ul([], [
-      html.li([], [
-        html.a([attr.href("https://github.com/davlgd/gleam-demo")], [
-          html.text("Deploying on Clever Cloud"),
-        ]),
-      ]),
-    ]),
     html.h2([attr.id("about-gleam")], [html.text("About Gleam")]),
     html.ul([], [
       html.li([], [
