@@ -1001,6 +1001,23 @@ type Direction {
 }
 ```
 
+### Remove redundant list prepend
+
+This code action removes redundant list prefixing where no elements are added.
+
+```gleam
+const wibble = [1, 2]
+const wobble = [..wibble]
+```
+
+If your cursor is within `[..wibble]` the code action will be suggested, and if
+run the module will be updated like so:
+
+```gleam
+const wibble = [1, 2]
+const wobble = wibble
+```
+
 ### Remove redundant record update
 
 This code action removes redundant record updates where all fields are updated.
