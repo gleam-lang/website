@@ -4,7 +4,7 @@ meta_title = "Banning ZeroVer and verifying SemVer | Gleam programming language"
 subtitle = "Gleam v1.20.0 released!"
 description = "News post: Gleam v1.20.0 released!"
 preview_image = "v1.20"
-published = 2026-12-10
+published = 2026-12-28
 
 [author]
 name = "Louis Pilfold"
@@ -12,8 +12,8 @@ url = "https://github.com/lpil"
 ---
 
 Gleam is a type-safe and scalable language for the Erlang virtual machine and
-JavaScript runtimes. Today Gleam [v1.20.0][release] has been published, so
-let's go over what's new.
+JavaScript runtimes. Today Gleam [v1.20.0][release] has been published.
+Here's what's new.
 
 [release]: https://github.com/gleam-lang/gleam/releases/tag/v1.20.0
 
@@ -23,8 +23,8 @@ Gleam's package management system relies on [semantic versioning](https://semver
 to understand what package versions are compatible and can be used without
 introducing bugs and build failures. In the last year this system has been
 somewhat undermined by a large increase in new packages that do not respect
-semantic versioning, making upgrading dependencies a more manual and error
-prone process. To counteract this we are introducing semantic version
+semantic versioning, making upgrading dependencies a more manual and error-prone
+process. To counteract this we are introducing semantic version
 checking, a much loved feature of the [Elm programming language](https://elm-lang.org/).
 
 When running `gleam publish`, the build tool will compare the published version
@@ -32,7 +32,7 @@ with the previous version of the library and print a warning if the change in
 package version (major, minor, or patch) does not reflect the change in the
 package's API. For example:
 
-```txt
+```diff
 $ gleam publish
 
 You are about to publish a release which makes a minor version bump.
@@ -55,7 +55,7 @@ Changes:
 + }
 
 - pub fn get_value(String) -> Result(String, Nil)
-+ pub fn get_value(String, Int) ->  Result(String, Nil)
++ pub fn get_value(String, Int) -> Result(String, Nil)
 
 The target support for initialise has changed:
 - Erlang, JavaScript
@@ -90,423 +90,372 @@ for the v1 enforcement.
 
 ## Erlang debugger support
 
-- The compiler now records the absolute path of their original Gleam source file
-  in their compile info, so debuggers and other BEAM tools can find it.
-  ([John Downey](https://github.com/jtdowney))
+The previous Gleam release included a new BEAM code generator, one that compiles
+Gleam to the Erlang abstract forms format rather than the Erlang source format.
+In the release post we noted that this will enable use of BEAM debuggers and
+other introspection tools, and with this release [John Downey](https://github.com/jtdowney)
+has added the missing last piece required to use the excellent [`edb`](https://github.com/WhatsApp/edb).
 
-- The compiler now ignores the `ERL_AFLAGS`, `ERL_FLAGS`, and `ERL_ZFLAGS`
-  environment variables when compiling Erlang code, so flags meant for running
-  your application no longer affect compilation.
-  ([John Downey](https://github.com/jtdowney))
+`edb` requires additional information to be stored in the bytecode, and the
+Erlang toolchain can be instructed to do so using an environment variable.
 
-## TODO audit
+```sh
+ERL_COMPILER_OPTIONS="[debug_info, beam_debug_info, beam_debug_stack]"
+```
 
-- Package resolution now prints a message if any of the resolved versions have
-  open advisories or retirements.
-  ([Andrey Kozhev](https://github.com/ankddev) and
-  ([Louis Pilfold](https://github.com/lpil))
+Set that environment variable and then launch `edb` with your
+[Debug Adapter Protocol](https://github.com/WhatsApp/edb/blob/main/docs/DAP.md)
+client, and you're off! Set breakpoints in your Gleam code and debug to your
+heart's content.
 
-- The new `gleam audit` command displays any retirements or advisories for the
-  package's dependencies, exiting non-zero if any are present.
-  ([Andrey Kozhev](https://github.com/ankddev) and
-  ([Louis Pilfold](https://github.com/lpil))
+![Zed's debugger showing Gleam code](/images/news/gleam-v1.20-released/edb.png){.shadow}
+
+As part of this work John also hardened the Gleam build tool's Erlang compile
+server by making it ignore the other `ERL_AFLAGS`, `ERL_FLAGS`, and
+`ERL_ZFLAGS` environment variables Erlang uses, preventing them from
+interfering with Gleam compilation.
+
+Thank you John! Gleam's breakpoint-debugging story has been a weak spot of
+ours. It's great to have this fixed so more folks can work with their code the
+way they want to.
+
+## Advisory and retirement notifications
+
+Like many other technology projects, our unexpected theme of 2026 was security.
+Vulnerability finding tools have become much more capable and everyone has had
+to spend a lot more time and effort dealing with security issues. One of the
+first challenges is knowing when a security issue applies to your codebase. You
+can't do anything about a problem you are not aware of.
+
+![The Erlang Ecosystem Foundation logo, the letters EEF in a sharp and blocky font](/images/sponsors/eef.svg){.right style="filter: invert(1)"}
+
+Gleam is part of the BEAM ecosystem, so the CNA for all projects written in
+Gleam is [the Erlang Ecosystem Foundation CNA](https://cna.erlef.org/). This is
+great. They're a very high quality CNA who work extremely fast! They embed CVE
+information directly into metadata in the Hex package management system we use,
+and with this release we now use this information in the build tool.
+
+When the programmer changes their dependency requirements, or updates to new
+dependency releases, the build tool will print a message if any of the resolved
+versions have open advisories or retirements. There is also a new `gleam audit`
+command that can display this information on demand, and it exits with a
+non-zero status code if there are any, making it suitable for running as part
+of your CI build process.
+
+The CNA does incredibly valuable work but has very limited funding. Please
+consider supporting them by [donating or becoming a member](https://sponsor.erlef.org/)
+of the foundation. Both are 501(c)(3) tax deductible in applicable territories.
+Hacks and data breaches are *devastatingly expensive*, so if your business uses
+Gleam, Erlang, or Elixir then sponsoring could be the best value investment you
+make in 2027.
+
+Thank you to the EEF security team, and thank you to [Andrey Kozhev](https://github.com/ankddev)
+for the integration!
+
+## New project template improvements
+
+While we're on the topic of security, fan-favourite Gleamlin [Giacomo Cavalieri](https://github.com/giacomocavalieri)
+has hardened the GitHub Actions CI workflow that new Gleam projects include. It
+now disables all GitHub permissions at the workflow level, further restricting
+the damage that can be done should an attacker manage to run malicious code in
+your CI workflow. Specific [job-level permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#example-setting-the-github_token-permissions-for-one-job-in-a-workflow)
+can still be set if needed.
+
+[Pedro Francisco](https://github.com/mine-tech-oficial) has also
+added the `--skip-readme` option to `gleam new`, to skip the creation of a
+README file.
+
+Thank you both!
+
+## Compilation improvements
+
+Gleam's compiler implements _fault tolerant analysis_. This means that when
+there is some error in the code the compiler can still continue to analyse the
+code to the best of its ability, ignoring the invalid parts. Because of this,
+the Gleam language server can have a good understanding of the code and provide
+IDE features even when the codebase is in an invalid state.
+[Giacomo](https://github.com/giacomocavalieri) and [0xda157](https://github.com/0xda157)
+have improved the compiler's handling of the tuple access syntax and the list
+prepend syntax when no elements are being prepended.
+
+At the same time, [Alistair Smith](https://github.com/alii) has optimised how
+data relating to constants are managed inside the compiler, reducing how often
+this data is copied. This improves compile times and memory usage of the
+compiler, especially in projects that define or use a large amount of
+constants.
 
 
-## Fault tolerant compilation
+## Removing Hex API usage
 
-- The inference of tuple access is now fault tolerant, meaning that an error
-  with a tuple index will not stop the language server from providing code
-  actions and hover hints for the accessed value.
-  ([Giacomo Cavalieri](https://github.com/giacomocavalieri))
+In the Hex package manager some of the information about each package release
+is available both in the Hex API and in files within the release tarball.
+Historically Gleam has used the API, but with this release [John Downey](https://github.com/jtdowney)
+has written a parser for the file format and reworked Gleam's package
+management to get the metadata from the files. With this Gleam no longer uses
+Hex's API at all when using dependencies, removing the chance of hitting rate
+limits for CI servers and other machines that may be building many Gleam
+packages at once. Thank you John!
 
-- The compiler is now fault tolerant when providing an error for a redundant list
-  prepend like `[..wobble]`.
-  ([0xda157](https://github.com/0xda157))
+## Easier dependency change auditing
+
+When the versions of dependencies a package uses change due to running `gleam update`
+or similar, the console output will now include a link to view the diff between
+the old and the new version, making it easier to review and audit the new code.
+
+``` =html
+<pre><code><span class=hl-comment>$ gleam update</span>
+<span class=hl-operator>  Resolving</span> versions
+<span class=hl-operator>Downloading</span> packages
+<span class=hl-operator> Downloaded</span> 6 packages in 0.04s
+<span class=hl-operator>    Changed</span> ernest v1.0.0 -> v1.0.1 <a href="https://hex.pm/diff/ernest/1.0.0..1.0.1" class=hl-comment>(https://hex.pm/diff/ernest/1.0.0..1.0.1)</a>
+<span class=hl-operator>    Changed</span> gleam_http v4.4.0 -> v4.5.0 <a href="https://hex.pm/diff/gleam_http/4.4.0..4.5.0" class=hl-comment>(https://hex.pm/diff/gleam_http/4.4.0..4.5.0)</a>
+<span class=hl-operator>    Changed</span> gleam_httpc v5.0.0 -> v5.1.0 <a href="https://hex.pm/diff/gleam_httpc/5.0.0..5.1.0" class=hl-comment>(https://hex.pm/diff/gleam_httpc/5.0.0..5.1.0)</a>
+<span class=hl-operator>    Changed</span> gleam_stdlib v1.0.5 -> v1.3.2 <a href="https://hex.pm/diff/gleam_stdlib/1.0.5..1.3.2" class=hl-comment>(https://hex.pm/diff/gleam_stdlib/1.0.5..1.3.2)</a>
+<span class=hl-operator>    Changed</span> gleam_time v1.11.0 -> v1.13.0 <a href="https://hex.pm/diff/gleam_time/1.11.0..1.13.0" class=hl-comment>(https://hex.pm/diff/gleam_time/1.11.0..1.13.0)</a>
+<span class=hl-operator>    Changed</span> lustre v5.7.1 -> v5.8.0 <a href="https://hex.pm/diff/lustre/5.7.1..5.8.0" class=hl-comment>(https://hex.pm/diff/lustre/5.7.1..5.8.0)</a>
+
+The following dependencies have new major versions available:
+
+Package  Current  Latest
+-------  -------  ------
+gerbil   1.0.0    2.0.0
+jot      12.1.2   13.0.0
+</code></pre>
+```
+
+Thank you [Manas Ganesh Dasari](https://github.com/ManasDasri)!
+
+## View source links for all packages
+
+When a package is published to the Hex package repository the build tool will
+generate and upload HTML documentation for users of the package to read.
+Alongside each type and value there is a link to view the code that defines it.
+
+The URLs for these are generated using the repository information configured in
+the package's `gleam.toml`. In the uncommon situation where the source forge
+specified had an unknown format for URLs then these links couldn't be
+generated, so they were absent from the documentation. Now instead of omitting
+the links the documentation will link to the files view of the Hex website, as
+we know that will always be available. Here's an example link: [`ernest.to_ansi`](https://hex.pm/packages/ernest/1.0.1/files/src/ernest.gleam#L109)
+
+Thank you [Alex Hinde](https://github.com/apex-hinde)!
+
+## Language server improvements
+
+The language server now supports show-references and highlight-references for
+the `echo`, `todo`, and `panic` keywords. Thank you [Andrey Kozhev](https://github.com/ankddev)!
+
+The language server now offers autocompletion for the `@deprecated`,
+`@external`, and `@internal` attribute names. Thank you [Max Wilhelmsson](https://github.com/Maoxen)!
+
+The language server will now stop analysing a package once all files from the
+package have been closed in the editor, freeing used memory and clearing any
+remaining diagnostics. Thank you [TrippleCCC](https://github.com/TrippleCCC)!
+
+## Extract record code action
+
+The language server now offers a new code action to extract a group of fields
+from a record into a new type, replacing the fields with a new one that holds
+the newly defined record. For example:
+
+```gleam
+pub type NewsPost {
+  NewsPost(
+    title: String,
+    subtitle: String,
+    published: calendar.Date,
+    author_name: String,
+  //^^^^^^^^^^^^^^^^^^^^
+    author_url: String,
+  //^^^^^^^^^^^^^^^^^^^ Trigger code action on these fields
+  )
+}
+```
+
+Running the code action on these fields creates a new `Author` type and
+replaces the fields with a new `author` field, the name being taken from the
+shared prefix of the extracted fields.
+
+```gleam
+pub type NewsPost {
+  NewsPost(
+    title: String,
+    subtitle: String,
+    published: calendar.Date,
+    author: Author,
+  )
+}
+
+pub type Author {
+  Author(name: String, url: String)
+}
+```
+
+Thank you [Surya Rose](https://github.com/GearsDatapacks)!
+
+## Un-discard variable code action
+
+The language server now offers a code action to remove the leading underscore from a
+discarded variable when it would fix code that currently has an
+unknown-variable error.
+
+```gleam
+pub fn greet(_name: String) {
+  io.println(name)
+}
+```
+
+Triggering the code action on `name` will automatically change `_name` to
+`name`. Thank you [Giacomo Cavalieri](https://github.com/giacomocavalieri)!
+
+## More powerful merge case branches code action
+
+The "merge case branches" code action is useful for turning multiple branches
+that have the same clause body into one that has multiple patterns.
+
+```gleam
+pub fn is_scatterplot(plot: Plot) -> Bool {
+  case plot {
+    Scatterplot(points:) -> True
+
+    // These all have the same body
+    Line(points:) -> False
+    VerticalBars(bars:) -> False
+    HeatMap(squares:) -> False
+    HorizontalBand(from:, to:) -> False
+  }
+}
+```
+
+Previously it was not possible to run the code action here as while all the
+bodies are the same, the patterns bind different variables. The code action has
+now been upgraded so it will only consider variables that are in use when
+determining if it can run, and any unused variables will be discarded by the
+refactoring:
+
+```gleam
+pub fn is_scatterplot(plot: Plot) -> Bool {
+  case plot {
+    Scatterplot(points:) -> todo
+
+    // If we try and merge all the branches below:
+    Line(points: _)
+    | VerticalBars(bars: _)
+    | HeatMap(squares: _)
+    | HorizontalBand(from: _, to: _) -> todo
+  }
+}
+```
+
+Thank you [Giacomo Cavalieri](https://github.com/giacomocavalieri)!
+
+
+## Remove redundant list prepend code action
+
+The language server can now offer a "Remove redundant list prepend" code
+action.
+
+```gleam
+const wibble = [1, 2]
+const wobble = [..wibble]
+```
+
+`[..wibble]` is an expression that prepends nothing to an existing list, so it
+is redundant. The new code action can change this to just use the existing list.
+
+```gleam
+const wibble = [1, 2]
+const wobble = wibble
+```
+
+Thank you [0xda157](https://github.com/0xda157)!
+
+## Remove unqualified import code action
+
+The language server now offers a code action to remove an unqualified import
+that can be triggered from the import.
+
+```gleam
+import gleam/option.{type Option, Some}
+
+pub fn wibble() -> Option(Int) {
+  Some(1)
+}
+```
+
+Running the code action on `type Option` will result in that import being
+removed and all references to that type in the module being rewritten to use
+the qualified syntax.
+
+```gleam
+import gleam/option.{Some}
+
+pub fn wibble() -> option.Option(Int) {
+  Some(1)
+}
+```
+
+Thank you [0xda157](https://github.com/0xda157)!
 
 ## Yet more error message improvements
 
-- The compile now emits nicer error messages when one forgets to put a comma in
-  between the fields of record declarations. For example this piece of code:
-
-  ```gleam
-  pub type User {
-    User(
-      name: String
-      //          ^ record fields are separated by commas, we've forgotten one
-      //            here!
-      email: String
-    )
-  }
-  ```
-
-  Will produce the following error message, pointing to where the comma is
-  expected:
-
-  ```
-  error: Syntax error
-    ┌─ /Users/giacomocavalieri/Desktop/prova/src/prova.gleam:6:7
-    │
-  3 │       name: String
-    │                   - Did you forget a `,` here?
-    ·
-  6 │       email: String
-    │       ^^^^^ I was not expecting this
-
-  Found a name, expected one of:
-  - `)`
-  - `,`
-  ```
-
-  ([Giacomo Cavalieri](https://github.com/giacomocavalieri))
-
-## Compiler performance improvements
-
-- The compiler's analysis of code that uses constants has been optimised. This
-  code will now compile faster and use less memory to compile for each constant
-  used.
-  ([Alistair Smith](https://github.com/alii))
-
-## New project GitHub Actions security hardening
-
-- The GitHub Actions workflow generated by `gleam new` now disables all
-  permissions at the workflow level, rather than relying on GitHub's default.
-  This way workflows cannot accidentally provide excessive credentials to their
-  individual jobs.
-  Specific [job-level permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#example-setting-the-github_token-permissions-for-one-job-in-a-workflow)
-  can still be set if needed.
-  ([Giacomo Cavalieri](https://github.com/giacomocavalieri))
-
-## TODO
-
-- `gleam new` now has an option to skip the creation of a README file, through
-  the `--skip-readme` option.
-  ([Pedro Francisco](https://github.com/mine-tech-oficial))
-
-## TODO
-
-- `gleam remove` now rejects invalid package names with an error explaining
-  naming rules, instead of stating that the package is not a dependency.
-  Trying to remove `gleam_otp@1` now suggests the matching dependency
-  `gleam_otp`, if there is one.
-  ([Tom Voet](https://github.com/tomvoet))
-
-- When Hex dependencies change version the build tool now prints a link to the
-  diff on Hex, making it easier to review and audit dependency updates.
-  ([Manas Ganesh Dasari](https://github.com/ManasDasri))
-
-## TODO
-
-- The Hex files page will now be used for the view-source link in generated
-  documentation when the package's source repository uses an unknown forge or
-  is not set.
-  ([Alex Hinde](https://github.com/apex-hinde))
-
-## TODO
-
-- The build tool now reads a Hex dependency's application name and build
-  tools from the package itself instead of the Hex API, avoiding API rate
-  limits when resolving dependencies.
-  ([John Downey](https://github.com/jtdowney))
-
-## TODO
-
-- The language now offers a code action to undiscard discarded variables to fix
-  invalid code:
-
-  ```gleam
-  pub fn greet(_name: String) {
-    io.println(name)
-  }
-  ```
-
-  Using `name` here produces an error: the `_name` argument is discarded!
-  Triggering the code action on `name` will automatically change `_name` to
-  `name`.
-  ([Giacomo Cavalieri](https://github.com/giacomocavalieri))
-
-## TODO
-
-- The "merge case branches" code action can now merge branches defining
-  different variables:
-
-  ```gleam
-  pub fn is_scatterplot(plot: Plot) -> Bool {
-    case plot {
-      Scatterplot(points:) -> todo
-
-      // If we try and merge all the branches below:
-      Line(points:) -> todo
-      VerticalBars(bars:) -> todo
-      HeatMap(squares:) -> todo
-      HorizontalBand(from:, to:) -> todo
-    }
-  }
-  ```
-
-  The variables that are not shared by all branches will be automatically
-  ignored to produce valid Gleam code. In the example above, this is what the
-  code would look like:
-
-  ```gleam
-  pub fn is_scatterplot(plot: Plot) -> Bool {
-    case plot {
-      Scatterplot(points:) -> todo
-
-      // If we try and merge all the branches below:
-      Line(points: _)
-      | VerticalBars(bars: _)
-      | HeatMap(squares: _)
-      | HorizontalBand(from: _, to: _) -> todo
-    }
-  }
-  ```
-
-  ([Giacomo Cavalieri](https://github.com/giacomocavalieri))
-
-## TODO
-
-- The language server now allows to find references of `echo`. For example,
-
-  ```gleam
-  pub fn wibble(woo) {
-    echo woo
-  //^^^^
-    echo wobble(woo)
-  //^^^^
-  }
-
-  pub fn wobble(woo) {
-    echo woo
-  //^^^^
-  }
-  ```
-
-  When triggering on any of denoted places, it will show all usages.
-  ([Andrey Kozhev](https://github.com/ankddev))
-
-- The language server now allows to highlight all `echo` in file. For example,
-
-  ```gleam
-  pub fn wibble(woo) {
-    echo woo
-  //^^^^
-    echo wobble(woo)
-  //^^^^
-  }
-
-  pub fn wobble(woo) {
-    echo woo
-  //^^^^
-  }
-  ```
-
-  If this feature is enabled in your editor, hovering any of denoted places will
-  highlight all of them.
-  ([Andrey Kozhev](https://github.com/ankddev))
-
-- The language server now allows to find references of `todo`. For example,
-
-  ```gleam
-  pub const wubble = todo
-  //                 ^^^^
-
-  pub fn wibble() {
-    todo as "unimplemented yet"
-  //^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  }
-
-  pub fn empty() {}
-  //^^^^^^^^^^^^ Empty functions are shown too!
-
-  pub fn block() {
-    {}
-  //^^ And empty blocks too!
-  }
-  ```
-
-  When triggering on any of denoted places, it will show all usages.
-  ([Andrey Kozhev](https://github.com/ankddev))
-
-- The language server now allows to highlight all `todo` in file. For example,
-
-  ```gleam
-  pub const wubble = todo
-  //                 ^^^^
-
-  pub fn wibble() {
-    todo as "unimplemented yet"
-  //^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  }
-
-  pub fn empty() {}
-  //^^^^^^^^^^^^ Empty functions are highlighted too!
-
-  pub fn block() {
-    {}
-  //^^ And empty blocks too!
-  }
-  ```
-
-  If this feature is enabled in your editor, hovering any of denoted places will
-  highlight all of them.
-  ([Andrey Kozhev](https://github.com/ankddev))
-
-- The language server now allows to find references of `panic`. For example,
-
-  ```gleam
-  pub fn wibble() {
-    panic
-  //^^^^^
-  }
-
-  pub fn wobble() {
-    panic as "unimplemented"
-  //^^^^^^^^^^^^^^^^^^^^^^^^
-  }
-  ```
-
-  When triggering on any of denoted places, it will show all usages.
-  ([Andrey Kozhev](https://github.com/ankddev))
-
-- The language server now allows to highlight all `panic` in file. For example,
-
-  ```gleam
-  pub fn wibble() {
-    panic
-  //^^^^^
-  }
-
-  pub fn wobble() {
-    panic as "unimplemented"
-  //^^^^^^^^^^^^^^^^^^^^^^^^
-  }
-  ```
-
-  If this feature is enabled in your editor, hovering any of denoted places will
-  highlight all of them.
-  ([Andrey Kozhev](https://github.com/ankddev))
-
-## TODO
-
-- The language server can now offer a "Remove redundant list prepend" code
-  action, for example:
-
-  ```gleam
-  const wibble = [1, 2]
-  const wobble = [..wibble]
-               // ^^^^^^^^ Trigger code action here
-  ```
-
-  becomes
-
-  ```gleam
-  const wibble = [1, 2]
-  const wobble = wibble
-  ```
-
-  ([0xda157](https://github.com/0xda157))
-
-## TODO
-
-- Previously, running the "Generate to-JSON function" code action on
-  an `Option` type would have generated something like this:
-
-  ```gleam
-  #("wibble", case wibble {
-    option.None -> json.null()
-    option.Some(value) -> json.int(value)
-  })
-  ```
-
-  Now, it generates:
-
-  ```gleam
-  #("wibble", json.nullable(wibble, json.int))
-  ```
-
-## TODO
-
-- The language server now offers a new code action to extract a group of fields
-  from a custom type variant into a new type. For example:
-
-  ```gleam
-  pub type NewsPost {
-    NewsPost(
-      title: String,
-      subtitle: String,
-      published: calendar.Date,
-      author_name: String,
-    //^^^^^^^^^^^^^^^^^^^^
-      author_url: String,
-    //^^^^^^^^^^^^^^^^^^^ Trigger code action on these fields
-    )
-  }
-  ```
-
-  Becomes:
-
-  ```gleam
-  pub type NewsPost {
-    NewsPost(
-      title: String,
-      subtitle: String,
-      published: calendar.Date,
-      author: Author,
-    )
-  }
-
-  pub type Author {
-    Author(name: String, url: String)
-  }
-  ```
-
-  ([Surya Rose](https://github.com/GearsDatapacks))
-
-- The language server now offers autocompletion for the `@deprecated`,
-  `@external`, and `@internal` attribute names.
-
-## TODO
-
-- The language server will now stop analysing packages when all Gleam files
-  from the package have been closed, freeing used memory and clearing any
-  remaining diagnostics.
-  ([TrippleCCC](https://github.com/TrippleCCC))
-
-
-- The language server now offers to remove an unqualified import when hovering
-  over the import. For example:
-
-  ```gleam
-  import gleam/option.{type Option, Some}
-                         // ^^^^^^ Trigger "Remove unqualified import of Option" here
-
-  pub fn wibble() -> Option(Int) {
-    Some(1)
-  }
-  ```
-
-  becomes
-
-  ```gleam
-  import gleam/option.{Some}
-
-  pub fn wibble() -> option.Option(Int) {
-    Some(1)
-  }
-  ```
-
-  ([0xda157](https://github.com/0xda157))
+We think error messages are really important. They can make a huge difference
+to the experience of using a programming language. No one wants to have to try
+and decipher a cryptic message when they are already having a problem, so we
+aim to make them as clear and as helpful as possible, improving them with every
+new release.
+
+### Invalid package name error
+
+`gleam remove` now rejects invalid package names with an error explaining
+naming rules, instead of just stating that the package is not a dependency.
+If the invalid name is similar to the name of one or more of the dependencies
+then it'll suggest those instead. For example, trying to remove `gleam_otp@1`
+would suggest `gleam_otp`. Thank you [Tom Voet](https://github.com/tomvoet)!
+
+### Missing comma error
+
+The compiler now emits nicer error messages when one forgets to put a comma in
+between the fields of record declarations. For example this piece of code:
+
+```gleam
+pub type User {
+  User(
+    name: String
+    //          ^ record fields are separated by commas, this one is missing
+    email: String
+  )
+}
+```
+
+Will produce the following error message, pointing to where the comma is
+expected:
+
+```diagnostic
+error: Syntax error
+  ┌─ /Users/giacomocavalieri/Desktop/prova/src/prova.gleam:6:7
+  │
+3 │       name: String
+  │                   - Did you forget a `,` here?
+  ·
+6 │       email: String
+  │       ^^^^^ I was not expecting this
+
+Found a name, expected one of:
+- `)`
+- `,`
+```
+
+Thank you [Giacomo Cavalieri](https://github.com/giacomocavalieri)!
 
 ## Formatter improvements
 
-The formatter now inserts `todo`s after comments in an empty function body,
-  instead of placing it before the comments.
-  ([Giacomo Cavalieri](https://github.com/giacomocavalieri))
+The formatter has got a couple of improvements. It will now insert `todo`s
+after comments in an empty function body instead of before, and it now allows
+leaving an empty line in between the fields of a record constructor rather than
+getting rid of all empty lines.
 
-The formatter now allows leaving an empty line in between the fields of a
-  record constructor rather than getting rid of all empty lines.
-  ([Giacomo Cavalieri](https://github.com/giacomocavalieri))
-
+Thank you formatter wizard [Giacomo Cavalieri](https://github.com/giacomocavalieri)!
 
 ## And the rest
 
@@ -562,7 +511,7 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
   </li>
 </ul>
 ```
-- [# <h1>NinaLovesToPutLongTextIntoNameFields.GitHubNamesArePrettyFun(IThinkThereAreOnlyAFewAnnoyingBugsAndOneFormThatStoppedWorkingCompletely).AnywayCheckOutGleam!ItIsAReallyCoolLanguageWithALovelyCommunity.BLM!CovidIsNotOver!TransRightsAreHumanRights!</h1>](https://github.com/ninanomenon)
+
 - [0xda157](https://github.com/0xda157)
 - [Aaron Zuspan](https://github.com/aazuspan)
 - [Abel Jimenez](https://github.com/abeljim)
@@ -573,13 +522,13 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Adi Iyengar](https://github.com/thebugcatcher)
 - [Adrian Mouat](https://github.com/amouat)
 - [Ajit Krishna](https://github.com/JitPackJoyride)
+- [ajstrongdev](https://github.com/ajstrongdev)
 - [albertchae](https://github.com/albertchae)
 - [Aleksei Gurianov](https://github.com/Guria)
 - [Alex Houseago](https://github.com/ahouseago)
 - [Alex Kelley](https://github.com/adkelley)
 - [Alex Manning](https://github.com/rawhat)
 - [Alexander Stensrud](https://github.com/muonoum)
-- [Alexandre Del Vecchio](https://github.com/defgenx)
 - [Aliaksiej Homza](https://github.com/GomZik)
 - [Alistair Smith](https://github.com/alii)
 - [Andrey](https://github.com/ankddev)
@@ -587,18 +536,17 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Andy Young](https://github.com/ayoung19)
 - [Anthony Scotti](https://github.com/amscotti)
 - [Antonio Farinetti](https://github.com/afarinetti)
-- [ArcOnyx](https://github.com/arconyx)
-- [Arthur Weagel](https://github.com/aweagel)
 - [Arto Bendiken](https://github.com/artob)
 - [Arya Irani](https://github.com/aryairani)
 - [Atuin](https://github.com/atuinsh)
+- [Azure Flash](https://liberapay.com/azureflash/)
 - [Barry Moore II](https://github.com/chiroptical)
 - [Ben Martin](https://github.com/requestben)
 - [Benjamin Kane](https://github.com/bbkane)
-- [Benjamin Moss](https://github.com/drteeth)
-- [bgw](https://github.com/bgwdotdev)
+- [bhargav](https://github.com/bala-bhargav)
+- [Bianchi](https://github.com/bianchidotdev)
 - [Billuc](https://github.com/Billuc)
-- [blurrcat](https://github.com/blurrcat)
+- [blobsey](https://github.com/blobsey)
 - [Brad Mehder](https://github.com/bmehder)
 - [Brett Cannon](https://github.com/brettcannon)
 - [Brett Kolodny](https://github.com/brettkolodny)
@@ -614,7 +562,6 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Chew Choon Keat](https://github.com/choonkeat)
 - [Chris Lloyd](https://github.com/chrislloyd)
 - [Chris Ohk](https://github.com/utilForever)
-- [Chris Vincent](https://github.com/cvincent)
 - [Christian Visintin](https://github.com/veeso)
 - [Christopher De Vries](https://github.com/devries)
 - [Christopher Keele](https://github.com/christhekeele)
@@ -626,37 +573,37 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Corentin J.](https://github.com/jcorentin)
 - [Cyphernil](https://github.com/charlie-n01r)
 - [dagi3d](https://github.com/dagi3d)
-- [Dan](https://github.com/d2718)
 - [Dan Dresselhaus](https://github.com/ddresselhaus)
 - [Dan Gieschen Knutson](https://github.com/Giesch)
 - [Dan Piths](https://github.com/danpiths)
 - [Dan Strong](https://github.com/strongoose)
+- [Dan](https://github.com/d2718)
 - [Daniele](https://github.com/lupodevelop)
-- [daniellionel01](https://github.com/daniellionel01)
 - [Daniil Nevdah](https://github.com/ndan)
 - [Danny Arnold](https://github.com/pinnet)
 - [Danny Martini](https://github.com/despairblue)
-- [Darshak Parikh](https://github.com/dar5hak)
-- [David Bernheisel](https://github.com/dbernheisel)
 - [David Cornu](https://github.com/davidcornu)
 - [David Pendray](https://github.com/dpen2000)
+- [Devon Sawatsky](https://github.com/novedevo)
 - [Diemo Gebhardt](https://github.com/diemogebhardt)
-- [Djordje Djukic](https://github.com/djordjedjukic)
+- [Dimitri Lozeve](https://github.com/dlozeve)
+- [DualFroz](https://github.com/dualfroz)
 - [Dylan Anthony](https://github.com/dbanty)
 - [Dylan Carlson](https://github.com/gdcrisp)
+- [Éber Freitas Dias](https://github.com/eberfreitas)
 - [Ed Rosewright](https://github.com/EdRW)
 - [Edgar Gomes](https://github.com/lostbean)
 - [Edon Gashi](https://github.com/edongashi)
 - [Eileen Noonan](https://github.com/enoonan)
 - [Eleina Mironia](https://github.com/eleinah)
 - [Eric Koslow](https://github.com/ekosz)
+- [Eric Meadows-Jönsson](https://github.com/ericmj)
 - [Erik Ohlsson](https://github.com/Nimok)
 - [Erik Terpstra](https://github.com/eterps)
 - [erikareads](https://liberapay.com/erikareads/)
 - [ErikML](https://github.com/ErikML)
 - [erlend-axelsson](https://github.com/erlend-axelsson)
 - [Ernesto Malave](https://github.com/oberernst)
-- [Ethan Olpin](https://github.com/EthanOlpin)
 - [Evaldo Bratti](https://github.com/evaldobratti)
 - [Evan Johnson](https://github.com/evanj2357)
 - [evanasse](https://github.com/evanasse)
@@ -665,27 +612,23 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Fede Esteban](https://github.com/fmesteban)
 - [FeiShengWu](https://github.com/Fei-Sheng-Wu)
 - [Felix](https://github.com/yerTools)
-- [Felix Dumbeck](https://github.com/bird-dancer)
 - [Filip Figiel](https://github.com/ffigiel)
+- [Flameburst1212](https://github.com/apex-hinde)
 - [Florian Kraft](https://github.com/floriank)
 - [Francis Hamel](https://github.com/francishamel)
-- [frankwang](https://github.com/Frank-III)
-- [G-J van Rooyen](https://github.com/gvrooyen)
-- [Gabriela Sartori](https://github.com/gabriela-sartori)
+- [Fuan200](https://github.com/Fuan200)
 - [Gears](https://github.com/GearsDatapacks)
 - [Geir Arne Hjelle](https://github.com/gahjelle)
+- [Gert van Valkenhoef](https://github.com/gertvv)
+- [GhostCoder6969](https://github.com/GhostCoder6969)
 - [Giacomo Cavalieri](https://github.com/giacomocavalieri)
-- [ginkogruen](https://github.com/ginkogruen)
 - [Giovanni Kock Bonetti](https://github.com/giovannibonetti)
 - [Grant Everett](https://github.com/YoyoSaur)
 - [graphiteisaac](https://github.com/graphiteisaac)
-- [Greg Burri](https://github.com/Ummon)
-- [Guflly](https://github.com/Guflly)
 - [Guilherme de Maio](https://github.com/nirev)
 - [Guillaume Heu](https://github.com/guillheu)
 - [Hannes Nevalainen](https://github.com/kwando)
 - [Hans Raaf](https://github.com/oderwat)
-- [Hari Mohan](https://github.com/seafoamteal)
 - [Harry Bairstow](https://github.com/HarryET)
 - [Hazel Bachrach](https://github.com/hibachrach)
 - [Henning Dahlheim](https://github.com/hdahlheim)
@@ -694,75 +637,75 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Heyang Zhou](https://github.com/losfair)
 - [Hizuru3](https://liberapay.com/Hizuru3/)
 - [Hubert Małkowski](https://github.com/hubertmalkowski)
+- [Héloïse 🎀](https://github.com/hai-lollie)
 - [Iain H](https://github.com/iainh)
-- [Ian Chamberlain](https://github.com/ian-h-chamberlain)
 - [Ian González](https://github.com/Ian-GL)
 - [Igor Montagner](https://github.com/igordsm)
-- [ImmConCon](https://github.com/ImmemorConsultrixContrarie)
 - [inoas](https://github.com/inoas)
 - [Isaac McQueen](https://github.com/imcquee)
 - [iskrisis](https://github.com/iskrisis)
 - [Ivar Vong](https://github.com/ivarvong)
 - [Jachin Rupe](https://github.com/jachin)
-- [Jack Valinsky](https://github.com/jvalinsky)
-- [JackProgramsJP](https://github.com/jackprogramsjp)
-- [Jake Cleary](https://github.com/jakecleary)
 - [Jake Wood](https://github.com/jzwood)
-- [James](https://github.com/jamesdolan16)
-- [James Birtles](https://github.com/jamesbirtles)
+- [James Landon](https://github.com/jly36963)
 - [James MacAulay](https://github.com/jamesmacaulay)
-- [Jan Fooken](https://github.com/janvhs)
+- [Jan Nikolaus Wirth](https://github.com/janwirth)
 - [Jan Pieper](https://github.com/janpieper)
 - [Jan Skriver Sørensen](https://github.com/monzool)
 - [Jean Niklas L'orange](https://github.com/hypirion)
-- [Jean-Adrien Ducastaing](https://github.com/MightyGoldenOctopus)
 - [Jean-Luc Geering](https://github.com/jlgeering)
 - [Jen Stehlik](https://github.com/okkdev)
-- [Jerred Shepherd](https://github.com/shepherdjerred)
 - [Joey Kilpatrick](https://github.com/joeykilpatrick)
 - [Joey Trapp](https://github.com/joeytrapp)
 - [Johan Strand](https://github.com/johan-st)
 - [Johanna Larsson](https://github.com/joladev)
 - [John Björk](https://github.com/JohnBjrk)
+- [John DeNero](https://github.com/papajohn)
 - [John Downey](https://github.com/jtdowney)
 - [John Strunk](https://github.com/jrstrunk)
 - [Jojor](https://github.com/xjojorx)
 - [Jon Charter](https://github.com/jmcharter)
 - [Jon Lambert](https://github.com/jonlambert)
-- [Jonas E. P](https://github.com/igern)
+- [Jonas Ellehave Brygger](https://github.com/igern)
+- [Jonas Gruenwald](https://github.com/JonasGruenwald)
 - [Jonas Hedman Engström](https://github.com/JonasHedEng)
 - [jooaf](https://github.com/jooaf)
+- Joshua Hell
 - [Joshua Steele](https://github.com/joshocalico)
 - [jstcz](https://github.com/czepluch)
-- [Julian Hirn](https://github.com/nineluj)
 - [Julian Lukwata](https://liberapay.com/d2quadra/)
 - [Julian Schurhammer](https://github.com/schurhammer)
 - [Justin Lubin](https://github.com/justinlubin)
+- [Jérôme de Bretagne](https://github.com/JeromeDeBretagne)
 - [Jérôme Schaeffer](https://github.com/Neofox)
 - [Jørgen Andersen](https://github.com/jorg1piano)
+- [Kai Ito](https://github.com/kaeedo)
 - [KamilaP](https://github.com/Kamila-P)
+- [karlz](https://github.com/Kiyotoko)
+- [Kathrynne Winter](https://github.com/corviraptor)
 - [Kemp Brinson](https://github.com/jkbrinso)
 - [Kero van Gelder](https://github.com/keroami)
 - [Kevin Schweikert](https://github.com/kevinschweikert)
-- [khalidbelk](https://github.com/khalidbelk)
-- [Kile Deal](https://github.com/Aurenos)
+- [Khalid](https://github.com/khalidbelk)
+- [Kieran](https://github.com/yuhckies)
 - [Kirill Morozov](https://github.com/kirillmorozov)
-- [Kramer Hampton](https://github.com/bytesofpie)
 - [Kristoffer Grönlund](https://github.com/krig)
 - [Kristoffer Grönlund](https://liberapay.com/krig/)
 - [Krzysztof Gasienica-Bednarz](https://github.com/krzysztofgb)
-- [Kuma Taro](https://github.com/km-tr)
-- [Landon](https://github.com/jly36963)
 - [Leah Ulmschneider](https://github.com/leah-u)
 - [Lennon Day-Reynolds](https://github.com/rcoder)
 - [Leon Qadirie](https://github.com/leonqadirie)
-- [Leonardo Donelli](https://github.com/LeartS)
+- [Levi](https://github.com/totalling)
 - [Lexx](https://github.com/lexx27)
 - [lidashuang](https://github.com/defp)
-- [Lillian Rose](https://github.com/lillianrubyrose)
+- [liv](https://github.com/manyinsects)
+- [Lucy McPhail](https://github.com/lucymcphail)
+- [Luka Dornhecker](https://github.com/lukad)
 - [Lukas Bjarre](https://github.com/lbjarre)
 - [Luke Amdor](https://github.com/lamdor)
+- [Manas Ganesh Dasari](https://github.com/ManasDasri)
 - [Manuel Rubio](https://github.com/manuel-rubio)
+- [Mar Bloeiman](https://liberapay.com/strawmelonjuice/)
 - [Marius Kalvø](https://github.com/mariuskalvo)
 - [Mark Holmes](https://github.com/markholmes)
 - [Mark Markaryan](https://github.com/markmark206)
@@ -771,7 +714,6 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Martin Janiczek](https://github.com/Janiczek)
 - [Martin Poelstra](https://github.com/poelstra)
 - [Martin Rechsteiner ](https://github.com/rechsteiner)
-- [matiascr](https://github.com/matiascr)
 - [Matt Heise](https://github.com/mhheise)
 - [Matt Mullenweg](https://github.com/m)
 - [Matt Savoia](https://github.com/matt-savvy)
@@ -779,27 +721,21 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Matthew Jackson](https://github.com/matthewj-dev)
 - [Max Duval](https://github.com/mxdvl)
 - [Max McDonnell](https://github.com/maxmcd)
+- [Max](https://github.com/Maoxen)
 - [METATEXX GmbH](https://github.com/metatexx)
-- [Michael G](https://github.com/mgruen)
 - [Michael Jones](https://github.com/michaeljones)
 - [Michael Mazurczak](https://github.com/monocursive)
 - [Michal Timko](https://github.com/tymak)
 - [Mikael Karlsson](https://github.com/karlsson)
 - [Mike Roach](https://github.com/mroach)
-- [Mikey J](https://liberapay.com/mikej/)
-- [Mikko Ahlroth](https://github.com/Nicd)
-- [MLC Bloeiman](https://github.com/strawmelonjuice)
 - [MoeDev](https://github.com/MoeDevelops)
 - [Moin](https://liberapay.com/mhm/)
-- [Mustafa Senoglu](https://github.com/mmustafasenoglu)
-- [N. G. Scheurich](https://github.com/ngscheurich)
-- [n0kk23](https://github.com/n0kk23)
+- [muranaka tomonari](https://github.com/Tom-game-project)
 - [n8n - Workflow Automation](https://github.com/n8nio)
-- [Naomi Roberts](https://github.com/naomieow)
 - [Natalie Rose](https://github.com/nataliethistime)
+- [Nathaniel Johnson](https://github.com/nathanjohnson320)
 - [Nessa Jane Marin](https://github.com/nessamurmur)
 - [Nick Leslie](https://github.com/nick-leslie)
-- [Nick Papadakis](https://github.com/spacerumsfeld-code)
 - [Nicklas Sindlev Andersen](https://github.com/NicklasXYZ)
 - [NicoVIII](https://github.com/NicoVIII)
 - [Nigel Baillie](https://github.com/Resonious)
@@ -808,35 +744,32 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Nikolas](https://github.com/Willyboar)
 - [NineFX](http://www.ninefx.com)
 - [Nomio](https://github.com/nomio)
-- [nunulk](https://github.com/nunulk)
-- [Olaf Sebelin](https://github.com/osebelin)
+- [Nonso](https://github.com/TrippleCCC)
 - [OldhamMade](https://github.com/OldhamMade)
+- [Oliver Marienfeld](https://github.com/oliver-brm)
 - [Oliver Medhurst](https://github.com/CanadaHonk)
 - [Oliver Tosky](https://github.com/otosky)
 - [ollie](https://github.com/ollie-dot-earth)
 - [Optizio](https://github.com/optizio)
+- [ostev](https://github.com/ostev)
 - [P.](https://liberapay.com/P./)
-- [Patrick Wheeler](https://github.com/Davorak)
 - [Paul Guse](https://github.com/pguse)
 - [Pedro Correa](https://github.com/Tulkdan)
-- [Pete Jodo](https://github.com/petejodo)
+- [Pedro Henrique Francisco](https://github.com/mine-tech-oficial)
 - [Peter Rice](https://github.com/pvsr)
 - [Philpax](https://github.com/philpax)
 - [Qdentity](https://github.com/qdentity)
+- [Quentin](https://liberapay.com/quentin-bettoum/)
 - [R.Kawamura](https://github.com/rykawamu)
 - [Race](https://github.com/raquentin)
-- [Radmacher](https://github.com/rdmchr)
 - [Rasmus](https://github.com/stoft)
-- [Raúl Chouza ](https://github.com/chouzar)
 - [rebecca](https://github.com/yoshi-monster)
 - [Redmar Kerkhoff](https://github.com/redmar)
 - [Reilly Tucker Siemens](https://github.com/reillysiemens)
-- [Renato Massaro](https://github.com/renatomassaro)
 - [Renovator](https://github.com/renovatorruler)
-- [Rico Leuthold](https://github.com/rico)
+- [Reuben Roessler](https://github.com/rroessler)
 - [Rintaro Okamura](https://github.com/rinx)
 - [Ripta Pasay](https://github.com/ripta)
-- [Rob Durst](https://github.com/robertDurst)
 - [Robert Attard](https://github.com/TanklesXL)
 - [Robert Ellen](https://github.com/rellen)
 - [Robert Malko](https://github.com/malkomalko)
@@ -845,17 +778,15 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Rohan](https://github.com/genericrohan)
 - [Rotabull](https://github.com/rotabull)
 - [Rupus Reinefjord](https://github.com/reinefjord)
-- [Ruslan Ustitc](https://github.com/ustitc)
 - [Russell Clarey](https://github.com/rclarey)
 - [Sakari Bergen](https://github.com/sbergen)
 - [Sam Aaron](https://github.com/samaaron)
+- [Sam Zanca](https://github.com/metruzanca)
 - [Sammy Isseyegh](https://github.com/bkspace)
-- [Savva](https://github.com/castletaste)
 - [Saša Jurić](https://github.com/sasa1977)
 - [Scott Trinh](https://github.com/scotttrinh)
 - [Scott Wey](https://github.com/scottwey)
 - [Sean Cribbs](https://github.com/seancribbs)
-- [Sean van den Eijnden](https://github.com/Seangle)
 - [Sebastian Porto](https://github.com/sporto)
 - [Senthilnathan](https://github.com/ssenthilnathan3)
 - [Seve Salazar](https://github.com/tehprofessor)
@@ -865,39 +796,39 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
 - [Shunji Lin](https://github.com/shunjilin)
 - [shxdow](https://github.com/shxdow)
 - [Sigma](https://github.com/sigmasternchen)
-- [simone](https://github.com/simonewebdesign)
-- [Stefan](https://github.com/bytesource)
 - [Steinar Eliassen](https://github.com/steinareliassen)
 - [Stephane Rangaya](https://github.com/stephanerangaya)
 - [Strandinator](https://github.com/Strandinator)
+- [szelbi](https://github.com/sz3lbi)
 - [Sławomir Ehlert](https://github.com/slafs)
-- [Thomas](https://github.com/thomaswhyyou)
+- [Tharun Pranav](https://github.com/Leonuraht)
+- [TheLDB](https://github.com/TheLDB)
 - [Thomas Coopman](https://github.com/tcoopman)
 - [Thomas Crescenzi](https://github.com/trescenzi)
+- [Thomas](https://github.com/thomaswhyyou)
 - [Tim Brown](https://github.com/tmbrwn)
+- [timgluz](https://liberapay.com/timgluz/)
 - [Timo Sulg](https://github.com/timgluz)
 - [Tobias Ammann](https://github.com/betabrain)
+- [Tom Voet](https://github.com/tomvoet)
 - [Tomas Vemola](https://github.com/vemolista)
 - [Tomasz Kowal](https://github.com/tomekowal)
 - [tommaisey](https://github.com/tommaisey)
 - [Tristan Sloughter](https://github.com/tsloughter)
 - [Tudor Luca](https://github.com/tudorluca)
-- [upsidedowncake](https://github.com/upsidedownsweetfood)
-- [Vassiliy Kuzenkov](https://github.com/bondiano)
 - [Viv Verner](https://github.com/PerpetualPossum)
-- [Vivid](https://github.com/absolutely-vivid)
 - [Volker Rabe](https://github.com/yelps)
-- [vshakitskiy](https://github.com/vshakitskiy)
+- [Wavering Ana](https://github.com/WaveringAna)
 - [Will Ramirez](https://github.com/willramirezdev)
-- [Willow (GHOST)](https://github.com/ghostdevv)
 - [Xucong Zhan](https://github.com/HymanZHAN)
 - [Yamen Sader](https://github.com/yamen)
 - [Yasuo Higano](https://github.com/Yasuo-Higano)
+- [yknno](https://github.com/yknno)
+- [Yuta Kumagai](https://github.com/km-tr)
 - [ZWubs](https://github.com/zwubs)
 - [~1814730](https://liberapay.com/~1814730/)
 - [~1847917](https://liberapay.com/~1847917/)
 - [~1867501](https://liberapay.com/~1867501/)
-- [Éber Freitas Dias](https://github.com/eberfreitas)
 
 ``` =html
 <div style="text-align: center">
