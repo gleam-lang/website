@@ -155,6 +155,7 @@ The language server supports find references for these entities:
 - Function arguments.
 - Functions.
 - Record fields.
+- The `echo`, `panic`, and `todo` keywords.
 - Types
 - Variables.
 
@@ -162,6 +163,7 @@ The language server supports find references for these entities:
 
 The language server support completion of:
 
+- Attribute names.
 - Function arguments.
 - Functions and constants defined in other modules, automatically adding import
   statements if the module has not yet been imported.

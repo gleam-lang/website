@@ -53,6 +53,25 @@ You can also edit `gleam.toml` directly, for further control over your
 package dependencies. Run `gleam help deps` for documentation on the
 format.
 
+## audit
+
+Print and security advisories and retirements for the versions of the
+dependencies used.
+
+```cli
+gleam audit
+```
+
+This command returns a non-zero exit status if there are any retirements or
+advisories.
+
+```cli
+gleam audit --format json
+```
+
+The format flag can be used to select between `text` (the default) or `json`
+formats for the information printed to standard output.
+
 ## build
 
 Compile the Gleam package. Any dependencies will be downloaded and compiled as
