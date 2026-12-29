@@ -1070,6 +1070,29 @@ case a, b {
   _, _ -> todo
 }
 ```
+### Remove unqualified import
+
+This code action removes an unqualified item from an import and updates any
+unqualified uses of that item to use the qualified syntax.
+
+```gleam
+import gleam/option.{type Option, Some}
+
+pub fn wibble() -> Option(Int) {
+  Some(1)
+}
+```
+
+If your cursor is `type Option` the code action will be suggested, and if run
+the module will be updated to this:
+
+```gleam
+import gleam/option.{Some}
+
+pub fn wibble() -> option.Option(Int) {
+  Some(1)
+}
+```
 
 ### Remove unreachable clauses
 
