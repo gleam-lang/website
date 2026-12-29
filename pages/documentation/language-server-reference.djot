@@ -1125,6 +1125,26 @@ pub fn numbers() -> List(Int) {
 }
 ```
 
+### Un-discard variable
+
+This code action removes the leading underscore from a discarded variable when
+it would fix code that currently has an unknown-variable error.
+
+```gleam
+pub fn greet(_name: String) {
+  io.println(name)
+}
+```
+
+If your cursor is within the `name` or `_name` the code action will be
+suggested, and if run the module will be updated to this:
+
+```gleam
+pub fn greet(name: String) {
+  io.println(name)
+}
+```
+
 ### Use label shorthand syntax
 
 This code action updates calls and patterns to use the label shorthand syntax.
