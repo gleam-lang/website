@@ -558,7 +558,7 @@ pub fn main() {
 
 ### Extract constant
 
-This code action assigns assigns an expression to a constant.
+This code action assigns an expression to a constant.
 
 ```gleam
 const first = "Hello, Mike!"
@@ -578,6 +578,40 @@ const values = [first, "Hello, Joe!"]
 
 pub fn main() {
   list.each(values, io.println)
+}
+```
+
+### Extract record
+
+This code action extracts multiple record fields into a new custom type.
+
+```gleam
+pub type NewsPost {
+  NewsPost(
+    title: String,
+    subtitle: String,
+    published: calendar.Date,
+    author_name: String,
+    author_url: String,
+  )
+}
+```
+
+If multiple fields with the shared `author` prefix are selected then code
+action will be suggested, and if run the code will be updated to this:
+
+```gleam
+pub type NewsPost {
+  NewsPost(
+    title: String,
+    subtitle: String,
+    published: calendar.Date,
+    author: Author,
+  )
+}
+
+pub type Author {
+  Author(name: String, url: String)
 }
 ```
 
