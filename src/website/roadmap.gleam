@@ -10,20 +10,16 @@ import website/site
 
 const in_progress = [
   #(
+    "Improved ergonomics for cross-target packages",
+    "The next iteration of the target system",
+  ),
+  #(
     "Dependency conflict resolution",
     "Improve dealing with conflicting dependency versions by giving the user hints",
   ),
   #(
-    "Semantic versioning checks",
-    "Ensuring that the correct version is selected for new package releases",
-  ),
-  #(
     "Better Windows Support",
     "Improve the Windows OS non-developer mode support for running production programs",
-  ),
-  #(
-    "Hex vulnerability alerting",
-    "Showing warnings to the programming when packages with known vulnerabilities are used",
   ),
 ]
 
@@ -56,13 +52,32 @@ const planned = [
 
 const research = [
   "Function inlining",
-  "FFI type correctness safeguards in development",
-  "Improved ergonomics for cross-target packages",
   "OTP release building",
   "First class tests",
 ]
 
 const done = [
+  Release(
+    version: "v1.20",
+    date: calendar.Date(2026, calendar.December, 29),
+    items: [
+      "Semantic versioning checks",
+      "Hex vulnerability alerting",
+      "Dependency Audit command",
+      "Full compatibility with Erlang debuggers",
+      "Hardened GitHub CI workflow for new packages",
+      "Dependency metadata read from repo rather than Hex API",
+      "Links to code diffs for changes in dependency versions",
+      "View source links in packages' HTML documentation",
+      "Language server references support for echo, todo, panic",
+      "Language server cleanup of closed projects",
+      "Language server extract record code action",
+      "Language server un-discard variable code action",
+      "Language server remove redundant list prepend code action",
+      "Language server remove unqualified import code action",
+      "Formatter permits empty lines fields in record definitions",
+    ],
+  ),
   Release(
     version: "v1.19",
     date: calendar.Date(2026, calendar.October, 5),
