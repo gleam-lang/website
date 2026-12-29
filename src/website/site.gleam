@@ -1,4 +1,5 @@
 import contour
+import ernest
 import gerbil/axis
 import gerbil/chart
 import gleam/dict
@@ -2287,6 +2288,13 @@ pub fn parse_djot(string: String) -> jot.Document {
         }
         jot.Codeblock(language: option.Some("containerfile"), content:, ..) -> {
           let content = highlight_containerfile_html(content)
+          jot.RawBlock("<pre><code>" <> content <> "</code></pre>")
+        }
+        jot.Codeblock(language: option.Some("diagnostic"), content:, ..) -> {
+          let content = case ernest.parse(content) {
+            Ok(diagnostic) -> ernest.to_html(diagnostic)
+            Error(_) -> content
+          }
           jot.RawBlock("<pre><code>" <> content <> "</code></pre>")
         }
 
