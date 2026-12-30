@@ -4,7 +4,7 @@ meta_title = "Banning ZeroVer and verifying SemVer | Gleam programming language"
 subtitle = "Gleam v1.20.0 released!"
 description = "News post: Gleam v1.20.0 released!"
 preview_image = "v1.20"
-published = 2026-12-28
+published = 2026-12-30
 
 [author]
 name = "Louis Pilfold"
@@ -12,8 +12,8 @@ url = "https://github.com/lpil"
 ---
 
 Gleam is a type-safe and scalable language for the Erlang virtual machine and
-JavaScript runtimes. Today Gleam [v1.20.0][release] has been published.
-Here's what's new.
+JavaScript runtimes. Happy new year everyone! Today Gleam [v1.20.0][release]
+has been published. Here's what's new.
 
 [release]: https://github.com/gleam-lang/gleam/releases/tag/v1.20.0
 
@@ -835,3 +835,5 @@ Thank you to all our sponsors! And special thanks to our top sponsor:
   <a class="button" href="https://tour.gleam.run/">Try Gleam</a>
 </div>
 ```
+
+Thanks for reading. I hope y'all are having fun with the computer today.
