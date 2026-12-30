@@ -208,21 +208,7 @@ sudo pkg install erlang rebar3
 Gleam can be installed with pkg_add by running this command:
 
 ```
-doas pkg_add install gleam erlang erl27-rebar3
-```
-",
-    ),
-    InstallationMethod(
-      name: "pkg package manager",
-      slug: "pkg",
-      installs: InstallsErlang,
-      systems: [OpenBsd],
-      priority: HighPriority,
-      content: "
-Erlang can be installed with pkg_add by running this command:
-
-```
-doas pkg_add install erlang erl27-rebar3
+doas pkg_add gleam
 ```
 ",
     ),
